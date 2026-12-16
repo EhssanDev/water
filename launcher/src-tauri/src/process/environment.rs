@@ -352,8 +352,12 @@ pub(super) fn build(
             .env("LARP_DLSS_INT8", &launch.dlss_int8)
             .env("LARP_DLSS_INT8_DIR", dir);
     }
+    // Fork diagnostic: `LARP_RT=off` set in the launcher's own environment turns ray tracing
+    // off for this launch. Anything else keeps the hardware path.
+    let rt_off = std::env::var("LARP_RT")
+        .is_ok_and(|value| value.trim().eq_ignore_ascii_case("off"));
     child
-        .env("LARP_RT", "hardware")
+        .env("LARP_RT", if rt_off { "off" } else { "hardware" })
         .env("LARP_ULTRAWIDE", if launch.ultrawide { "1" } else { "0" });
     // Optional mods never block shader preparation or Play. A missing
     // custom folder is reported in Mods and can be cleared there.
